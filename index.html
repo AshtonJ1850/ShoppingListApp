@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopping List App</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6fb;
+      margin: 0;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 30px auto;
+      padding: 0 16px;
+    }
+
+    .box {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      margin-bottom: 15px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    input, select, button {
+      padding: 8px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    select {
+      min-width: 140px;
+    }
+
+    button {
+      background: #2b6cff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    button.delete {
+      background: #e53935;
+    }
+
+    button.clear {
+      background: #ddd;
+      color: #000;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: 1fr 160px 90px;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid #eee;
+      margin-top: 10px;
+      border-radius: 6px;
+    }
+
+    .done {
+      opacity: 0.6;
+      text-decoration: line-through;
+    }
+
+    .summary {
+      margin: 10px 0;
+      font-size: 14px;
+    }
+
+    .sr-only {
+      position: absolute;
+      left: -9999px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app" class="container">
+    <div class="box">
+      <h1>Shopping List App</h1>
+
+      <div class="row">
+        <input
+          v-model="newItem"
+          placeholder="Enter item"
+          @keyup.enter="addItem"
+        />
+
+        <label for="priority-select" class="sr-only">Priority</label>
+        <select id="priority-select" v-model="newPriority">
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+        </select>
+
+        <button @click="addItem" :disabled="newItem === ''">
+          Add
+        </button>
+
+        <button
+          class="clear"
+          @click="clearCompleted"
+          :disabled="completedCount === 0"
+        >
+          Clear Completed
+        </button>
+      </div>
+
+      <p v-if="items.length === 0">
+        No items in the list.
+      </p>
+
+      <div v-else class="summary">
+        Total: {{ totalCount }} |
+        Done: {{ completedCount }} |
+        Remaining: {{ remainingCount }}
+      </div>
+
+      <div>
+        <shopping-item
+          v-for="item in items"
+          :key="item.id"
+          :item="item"
+          @toggle="toggleDone"
+          @remove="removeItem"
+        ></shopping-item>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/vue@3"></script>
+
+  <script>
+    const ShoppingItem = {
+      props: {
+        item: Object
+      },
+      template: `
+        <div class="item">
+          <span :class="{ done: item.done }">
+            {{ item.name }}
+          </span>
+
+          <span>
+            <input
+              type="checkbox"
+              :checked="item.done"
+              @change="$emit('toggle', item.id)"
+            />
+            {{ item.priority }}
+          </span>
+
+          <button class="delete" @click="$emit('remove', item.id)">
+            Delete
+          </button>
+        </div>
+      `
+    };
+
+    const app = Vue.createApp({
+      components: {
+        ShoppingItem
+      },
+      data() {
+        return {
+          newItem: "",
+          newPriority: "Low",
+          items: [
+            { id: 1, name: "Eggs", priority: "High", done: false },
+            { id: 2, name: "Strawberries", priority: "High", done: false },
+            { id: 3, name: "Mint Leaves", priority: "Medium", done: false },
+            { id: 4, name: "Parsley", priority: "Low", done: false },
+            { id: 5, name: "Thyme", priority: "Low", done: false },
+            { id: 6, name: "Black Pepper", priority: "Medium", done: false }
+          ]
+        };
+      },
+      computed: {
+        totalCount() {
+          return this.items.length;
+        },
+        completedCount() {
+          return this.items.filter(item => item.done).length;
+        },
+        remainingCount() {
+          return this.totalCount - this.completedCount;
+        }
+      },
+      methods: {
+        addItem() {
+          if (this.newItem === "") return;
+
+          this.items.push({
+            id: Date.now(),
+            name: this.newItem,
+            priority: this.newPriority,
+            done: false
+          });
+
+          this.newItem = "";
+          this.newPriority = "Low";
+        },
+        toggleDone(id) {
+          const item = this.items.find(i => i.id === id);
+          if (item) item.done = !item.done;
+        },
+        removeItem(id) {
+          this.items = this.items.filter(item => item.id !== id);
+        },
+        clearCompleted() {
+          this.items = this.items.filter(item => !item.done);
+        }
+      }
+    });
+
+    app.mount("#app");
+  </script>
+</body>
+</html>
